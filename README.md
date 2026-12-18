@@ -92,54 +92,33 @@ releasehub generate --from v2.3.0 --to v2.4.0 --publish
 
 ## Use in CI (GitHub Actions)
 
-Pick the AI provider that matches your setup:
-
-**Anthropic (Claude)**
 ```yaml
-- name: Generate release notes
-  env:
-    RELEASEHUB_GITHUB_TOKEN: ${{ secrets.RELEASEHUB_GITHUB_TOKEN }}
-    RELEASEHUB_ANTHROPIC_KEY: ${{ secrets.RELEASEHUB_ANTHROPIC_KEY }}
-  run: |
-    npx @releasehub/cli generate \
-      --from ${{ github.event.release.target_commitish }} \
-      --to ${{ github.ref_name }} \
-      --format github-release \
-      --quiet \
-      --output release-notes.md
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate and publish release notes
+        env:
+          RELEASEHUB_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASEHUB_ANTHROPIC_KEY: ${{ secrets.RELEASEHUB_ANTHROPIC_KEY }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          [ -z "$PREV" ] && exit 0
+          npx @releasehub/cli generate --from "$PREV" --to "$GITHUB_REF_NAME" --publish --quiet
 ```
 
-**OpenAI (GPT-4o)**
-```yaml
-- name: Generate release notes
-  env:
-    RELEASEHUB_GITHUB_TOKEN: ${{ secrets.RELEASEHUB_GITHUB_TOKEN }}
-    RELEASEHUB_OPENAI_KEY: ${{ secrets.RELEASEHUB_OPENAI_KEY }}
-    RELEASEHUB_AI_PROVIDER: openai
-  run: |
-    npx @releasehub/cli generate \
-      --from ${{ github.event.release.target_commitish }} \
-      --to ${{ github.ref_name }} \
-      --format github-release \
-      --quiet \
-      --output release-notes.md
-```
-
-**Google Gemini**
-```yaml
-- name: Generate release notes
-  env:
-    RELEASEHUB_GITHUB_TOKEN: ${{ secrets.RELEASEHUB_GITHUB_TOKEN }}
-    RELEASEHUB_GEMINI_KEY: ${{ secrets.RELEASEHUB_GEMINI_KEY }}
-    RELEASEHUB_AI_PROVIDER: gemini
-  run: |
-    npx @releasehub/cli generate \
-      --from ${{ github.event.release.target_commitish }} \
-      --to ${{ github.ref_name }} \
-      --format github-release \
-      --quiet \
-      --output release-notes.md
-```
+For OpenAI or Gemini, replace the Anthropic key with `RELEASEHUB_OPENAI_KEY` or `RELEASEHUB_GEMINI_KEY` and add `RELEASEHUB_AI_PROVIDER: openai` or `gemini`.
 
 ---
 
@@ -152,6 +131,8 @@ Pick the AI provider that matches your setup:
 | `releasehub ai add-key` | Add an Anthropic, OpenAI, or Gemini key |
 | `releasehub ai switch` | Switch active AI provider |
 | `releasehub ai status` | Show provider status and validate keys |
+| `releasehub ai remove-key` | Remove a saved key |
+| `releasehub config` | Show configuration (`--reset` deletes it) |
 | `releasehub generate` | Generate release notes from merged PRs |
 
 ### `generate` flags
@@ -174,9 +155,9 @@ Pick the AI provider that matches your setup:
 
 | Provider | Model | Set key via |
 |---|---|---|
-| Anthropic | claude-sonnet-4-6 | `releasehub ai add-key` or `RELEASEHUB_ANTHROPIC_KEY` |
-| OpenAI | gpt-4o | `releasehub ai add-key` or `RELEASEHUB_OPENAI_KEY` |
-| Google Gemini | gemini-1.5-flash | `releasehub ai add-key` or `RELEASEHUB_GEMINI_KEY` |
+| Anthropic | claude-sonnet-5-5 | `releasehub ai add-key` or `RELEASEHUB_ANTHROPIC_KEY` |
+| OpenAI | gpt-6-luna | `releasehub ai add-key` or `RELEASEHUB_OPENAI_KEY` |
+| Google Gemini | gemini-3.8-flash | `releasehub ai add-key` or `RELEASEHUB_GEMINI_KEY` |
 
 Anthropic is the default. Switch with `releasehub ai switch`.
 
@@ -202,7 +183,6 @@ releasehub/
 │   └── web/          # Landing page + docs (React + Vite)
 ├── packages/
 │   └── cli/          # @releasehub/cli npm package
-└── planning/         # Product docs, milestones, architecture
 ```
 
 ---

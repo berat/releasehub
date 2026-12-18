@@ -18,7 +18,7 @@ function status(value: string | undefined, label: string): string {
 }
 
 export function registerConfigCommand(program: Command): void {
-  const config = program
+  program
     .command('config')
     .description('Show or reset your local ReleaseHub configuration')
     .option('--reset', 'Delete the config file and start fresh')
@@ -51,6 +51,7 @@ export function registerConfigCommand(program: Command): void {
       console.log(`  ${'AI provider'.padEnd(18)} ${chalk.cyan(AI_PROVIDER_LABELS[provider])}`)
       console.log(status(cfg.anthropic_key, 'Anthropic key'))
       console.log(status(cfg.openai_key, 'OpenAI key'))
+      console.log(status(cfg.gemini_key, 'Gemini key'))
       console.log('')
       if (cfg.default_format) {
         console.log(`  ${'Default format'.padEnd(18)} ${chalk.cyan(cfg.default_format)}`)
@@ -59,6 +60,4 @@ export function registerConfigCommand(program: Command): void {
       console.log(chalk.dim('  releasehub config --reset   Delete config and start fresh'))
       console.log('')
     })
-
-  return config as unknown as void
 }

@@ -51,9 +51,9 @@ async function validateKey(provider: AIProvider, key: string): Promise<boolean> 
       return res.ok
     }
     if (provider === 'gemini') {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${key}`,
-      )
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': key },
+      })
       return res.ok
     }
     return false
@@ -97,7 +97,7 @@ export function registerAICommands(program: Command): void {
     .description('Manage AI provider and keys')
     .addHelpText('after', `
 ${chalk.bold('Commands:')}
-  ${chalk.cyan('releasehub ai add-key')}     ${chalk.dim('Add an Anthropic or OpenAI key')}
+  ${chalk.cyan('releasehub ai add-key')}     ${chalk.dim('Add an Anthropic, OpenAI or Gemini key')}
   ${chalk.cyan('releasehub ai switch')}      ${chalk.dim('Switch active AI provider')}
   ${chalk.cyan('releasehub ai remove-key')}  ${chalk.dim('Remove a saved key')}
   ${chalk.cyan('releasehub ai status')}      ${chalk.dim('Show provider status and validate keys')}

@@ -8,22 +8,13 @@ export interface RepoInfo {
 
 /**
  * Parse owner/name from a GitHub remote URL.
- * Supports both SSH (git@github.com:owner/repo.git) and HTTPS (https://github.com/owner/repo.git)
+ * Supports both SSH (git@github.com:owner/repo.git) and HTTPS (https://github.com/owner/repo.git).
+ * Repository names may contain dots (vercel/next.js).
  */
-function parseGitHubRemote(url: string): RepoInfo | null {
-  // SSH: git@github.com:owner/repo.git or git@p-github.com:owner/repo.git
-  const sshMatch = url.match(/github\.com[:/]([^/]+)\/([^/\s.]+?)(?:\.git)?$/)
-  if (sshMatch) {
-    return { owner: sshMatch[1]!, name: sshMatch[2]! }
-  }
-
-  // HTTPS: https://github.com/owner/repo.git
-  const httpsMatch = url.match(/github\.com\/([^/]+)\/([^/\s.]+?)(?:\.git)?$/)
-  if (httpsMatch) {
-    return { owner: httpsMatch[1]!, name: httpsMatch[2]! }
-  }
-
-  return null
+export function parseGitHubRemote(url: string): RepoInfo | null {
+  // Also matches SSH host aliases such as git@p-github.com:owner/repo.git
+  const match = url.match(/github\.com[:/]([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/)
+  return match ? { owner: match[1]!, name: match[2]! } : null
 }
 
 /**

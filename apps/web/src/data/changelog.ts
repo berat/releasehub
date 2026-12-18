@@ -10,6 +10,30 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.1.2',
+    date: 'December 18, 2026',
+    summary: 'Current AI models for all three providers, plus fixes for large releases and filtering.',
+    changes: [
+      {
+        category: 'improvement',
+        items: [
+          'New models: Claude Sonnet 5.5, GPT-6 Luna and Gemini 3.8 Flash replace retired or deprecated ones',
+          'An unknown --format now fails before any API call',
+          'releasehub config shows the Gemini key',
+        ],
+      },
+      {
+        category: 'bugfix',
+        items: [
+          'Pull requests are no longer missed in releases with more than 250 commits',
+          'Repositories with a dot in their name are detected from the git remote',
+          'Performance work and some feature PRs are no longer hidden by the pre-filter',
+          'Missing write permission is no longer reported as a rate limit when publishing',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v1.1.1',
     date: 'June 25, 2026',
     summary: 'Dry-run mode, config command, and GitHub Actions workflow improvements.',

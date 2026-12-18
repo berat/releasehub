@@ -26,7 +26,8 @@ jobs:
       - name: Get previous tag
         id: prev_tag
         run: |
-          PREV=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | sed -n '2p')
+          # Nearest earlier tag in this tag's history (correct for hotfix releases too)
+          PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
           if [ -z "$PREV" ]; then
             echo "No previous tag found — skipping release notes generation"
             echo "skip=true" >> $GITHUB_OUTPUT
@@ -40,7 +41,7 @@ jobs:
         run: |
           releasehub generate \
             --from ${{ steps.prev_tag.outputs.tag }} \
-            --to ${{ github.ref_name }} \
+            --to "$GITHUB_REF_NAME" \
             --format github-release \
             --publish \
             --quiet
