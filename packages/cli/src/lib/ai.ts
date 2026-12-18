@@ -76,19 +76,47 @@ function buildUserPrompt(prs: PullRequest[]): string {
   return `Analyze these ${prs.length} pull requests:\n\n${list}`
 }
 
-function parseResponse(raw: string): AnalyzedChange[] {
-  const cleaned = raw
-    .replace(/```(?:json)?\n?/g, '')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
-    .trim()
-  return JSON.parse(cleaned) as AnalyzedChange[]
+const CATEGORIES: ChangeCategory[] = ['feature', 'improvement', 'bugfix', 'breaking', 'internal']
+
+export function parseResponse(raw: string): AnalyzedChange[] {
+  const cleaned = raw.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+  // Models sometimes wrap the array in code fences or a sentence of prose
+  const start = cleaned.indexOf('[')
+  const end = cleaned.lastIndexOf(']')
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(cleaned.slice(start, end + 1))
+  } catch {
+    throw new ApiError('The AI response was not valid JSON. Try running the command again.')
+  }
+  if (start === -1 || !Array.isArray(parsed)) {
+    throw new ApiError('The AI response was not a list of changes. Try running the command again.')
+  }
+
+  return parsed.map((item: Partial<AnalyzedChange> | null) => {
+    const title = item?.rewritten_title || item?.original_title
+    if (!item || !title) throw new ApiError('The AI response had a change without a title. Try running the command again.')
+
+    // An unknown category would silently drop the change from every output format
+    const category = CATEGORIES.includes(item.category as ChangeCategory) ? item.category as ChangeCategory : 'improvement'
+
+    return {
+      original_title: item.original_title ?? title,
+      rewritten_title: title,
+      category,
+      visible: category === 'breaking' || (category !== 'internal' && item.visible !== false),
+      confidence: item.confidence ?? 0,
+      reasoning: item.reasoning ?? '',
+    }
+  })
 }
 
 // ─── Providers ────────────────────────────────────────────────────────────────
 
-const ANTHROPIC_MODEL = 'claude-sonnet-4-5'
-const OPENAI_MODEL = 'gpt-4o'
-const GEMINI_MODEL = 'gemini-1.5-flash'
+const ANTHROPIC_MODEL = 'claude-sonnet-5-5'
+const OPENAI_MODEL = 'gpt-6-luna'
+const GEMINI_MODEL = 'gemini-3.8-flash'
 const BATCH_SIZE = 20
 
 async function analyzeWithAnthropic(prs: PullRequest[]): Promise<AnalyzedChange[]> {
@@ -101,14 +129,19 @@ async function analyzeWithAnthropic(prs: PullRequest[]): Promise<AnalyzedChange[
   for (let i = 0; i < prs.length; i += BATCH_SIZE) {
     const batch = prs.slice(i, i + BATCH_SIZE)
     try {
-      const message = await client.messages.create({
+      // Classification needs no up-front thinking. Built as a variable because
+      // the installed SDK predates the `thinking` parameter (newer SDKs need Node 20).
+      const params = {
         model: ANTHROPIC_MODEL,
-        max_tokens: 4096,
+        max_tokens: 8192,
+        thinking: { type: 'between_tools' },
         system: SYSTEM_PROMPT,
-        messages: [{ role: 'user', content: buildUserPrompt(batch) }],
-      })
-      const content = message.content[0]
-      if (!content || content.type !== 'text') throw new ApiError('Unexpected response from Anthropic API')
+        messages: [{ role: 'user' as const, content: buildUserPrompt(batch) }],
+      }
+      const message = await client.messages.create(params)
+      if (message.stop_reason === 'max_tokens') throw new ApiError('Anthropic response was cut off. Try a narrower tag range.')
+      const content = message.content.find(block => block.type === 'text')
+      if (!content) throw new ApiError('Unexpected response from Anthropic API')
       results.push(...parseResponse(content.text))
     } catch (err) {
       if (err instanceof Anthropic.AuthenticationError) {

@@ -1,6 +1,7 @@
 import type { AnalyzedChange } from './ai.js'
 
-export type OutputFormat = 'github-release' | 'changelog' | 'slack'
+export const OUTPUT_FORMATS = ['github-release', 'changelog', 'slack'] as const
+export type OutputFormat = typeof OUTPUT_FORMATS[number]
 
 interface FormatContext {
   version: string

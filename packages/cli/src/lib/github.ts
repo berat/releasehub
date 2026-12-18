@@ -33,7 +33,7 @@ function getOctokit(): Octokit {
  */
 function extractLinkedIssues(body: string | null): string[] {
   if (!body) return []
-  const matches = body.matchAll(/(?:closes?|fixe?s?|resolves?)\s+#(\d+)/gi)
+  const matches = body.matchAll(/(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#(\d+)/gi)
   return [...matches].map(m => `#${m[1]}`)
 }
 
@@ -92,18 +92,29 @@ export async function fetchPullRequests(
   const octokit = getOctokit()
 
   try {
-    // Compare the two tags to get the list of commits
-    const { data: comparison } = await octokit.rest.repos.compareCommits({
+    // Compare the two tags to get the list of commits.
+    // The API returns one page at a time, so large releases need every page.
+    const compare = (page: number) => octokit.rest.repos.compareCommits({
       owner: repo.owner,
       repo: repo.name,
       base: fromTag,
       head: toTag,
+      per_page: 100,
+      page,
     })
 
-    if (comparison.commits.length === 0) return []
+    const { data: comparison } = await compare(1)
+    const commits = [...comparison.commits]
+    for (let page = 2; commits.length < comparison.total_commits; page++) {
+      const { data } = await compare(page)
+      if (data.commits.length === 0) break
+      commits.push(...data.commits)
+    }
+
+    if (commits.length === 0) return []
 
     // Collect commit SHAs in the range
-    const commitShas = new Set(comparison.commits.map(c => c.sha))
+    const commitShas = new Set(commits.map(c => c.sha))
 
     // Fetch merged PRs and filter to those whose merge commit is in range
     const prs: PullRequest[] = []
@@ -136,9 +147,9 @@ export async function fetchPullRequests(
 
       // Stop paginating once PRs are older than the from-tag comparison window
       const oldest = data[data.length - 1]
-      if (oldest && comparison.commits[0]) {
+      if (oldest && commits[0]) {
         const oldestDate = new Date(oldest.updated_at).getTime()
-        const baseDate = new Date(comparison.commits[0].commit.committer?.date ?? 0).getTime()
+        const baseDate = new Date(commits[0].commit.committer?.date ?? 0).getTime()
         if (oldestDate < baseDate - 7 * 24 * 60 * 60 * 1000) break
       }
     }
@@ -191,7 +202,12 @@ export async function publishGitHubRelease(
       const status = (err as { status: number }).status
       if (status === 401) throw new AuthError('GitHub token is invalid or expired. Run: releasehub auth login')
       if (status === 422) throw new ApiError(`A release for tag "${tag}" already exists.`, 422)
-      if (status === 403) throw new ApiError('GitHub API rate limit exceeded. Wait a moment and try again.', 403)
+      if (status === 403 && /rate limit/i.test((err as { message?: string }).message ?? '')) {
+        throw new ApiError('GitHub API rate limit exceeded. Wait a moment and try again.', 403)
+      }
+      if (status === 403 || status === 404) {
+        throw new ApiError('Not allowed to create a release. The token needs write access (in GitHub Actions: permissions: contents: write).', status)
+      }
     }
     throw err
   }

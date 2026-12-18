@@ -12,8 +12,8 @@ export const AI_PROVIDERS: AIProvider[] = ['anthropic', 'openai', 'gemini']
 
 export const AI_PROVIDER_LABELS: Record<AIProvider, string> = {
   anthropic: 'Anthropic (Claude)',
-  openai: 'OpenAI (GPT-4o)',
-  gemini: 'Google (Gemini 1.5 Flash)',
+  openai: 'OpenAI (GPT-6 Luna)',
+  gemini: 'Google (Gemini 3.8 Flash)',
 }
 
 export const AI_PROVIDER_KEY_URLS: Record<AIProvider, string> = {
@@ -32,7 +32,7 @@ export interface Config {
 }
 
 function ensureConfigDir(): void {
-  if (!existsSync(CONFIG_DIR)) mkdirSync(CONFIG_DIR, { recursive: true })
+  if (!existsSync(CONFIG_DIR)) mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 })
 }
 
 export function readConfig(): Config {
@@ -48,7 +48,7 @@ export function readConfig(): Config {
 export function writeConfig(config: Config): void {
   ensureConfigDir()
   try {
-    writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8')
+    writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), { encoding: 'utf-8', mode: 0o600 })
     chmodSync(CONFIG_PATH, 0o600)
   } catch {
     throw new ConfigError(`Failed to write config at ${CONFIG_PATH}`)

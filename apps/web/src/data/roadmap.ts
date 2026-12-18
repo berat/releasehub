@@ -19,6 +19,7 @@ export const ROADMAP_COLUMNS: RoadmapColumn[] = [
     label: 'Shipped',
     color: 'var(--success)',
     cards: [
+      { title: 'Issue templates', description: 'GitHub issue templates for bug reports and feature requests.', tag: 'Launch' },
       { title: 'npm publish — v1.0.0', description: 'Published @releasehub/cli to npm. Open source under MIT license on GitHub.', tag: 'Launch' },
       { title: 'Waitlist & analytics', description: 'Plunk waitlist integration, Umami + Google Analytics added to the website.', tag: 'Website' },
       { title: 'README & docs', description: 'Full README with installation, usage examples, GitHub Actions workflow. /docs page synced with CLI.', tag: 'Launch' },
@@ -51,7 +52,6 @@ export const ROADMAP_COLUMNS: RoadmapColumn[] = [
     label: 'Next',
     color: 'var(--improve)',
     cards: [
-      { title: 'Issue templates', description: 'GitHub issue templates for bug reports and feature requests.', tag: 'Launch' },
     ],
   },
   {

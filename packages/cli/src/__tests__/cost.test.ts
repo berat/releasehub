@@ -23,9 +23,9 @@ describe('estimateCost', () => {
   })
 
   it('includes correct model name for each provider', () => {
-    expect(estimateCost(1, 'anthropic').model).toBe('claude-sonnet-4-5')
-    expect(estimateCost(1, 'openai').model).toBe('gpt-4o')
-    expect(estimateCost(1, 'gemini').model).toBe('gemini-1.5-flash')
+    expect(estimateCost(1, 'anthropic').model).toBe('claude-sonnet-5-5')
+    expect(estimateCost(1, 'openai').model).toBe('gpt-6-luna')
+    expect(estimateCost(1, 'gemini').model).toBe('gemini-3.8-flash')
   })
 
   it('totalTokens equals inputTokens + outputTokens', () => {
@@ -38,7 +38,7 @@ describe('formatCostEstimate', () => {
   it('includes token count and model name', () => {
     const estimate = estimateCost(10, 'anthropic')
     const formatted = formatCostEstimate(estimate)
-    expect(formatted).toContain('claude-sonnet-4-5')
+    expect(formatted).toContain('claude-sonnet-5-5')
     expect(formatted).toContain('tokens')
   })
 

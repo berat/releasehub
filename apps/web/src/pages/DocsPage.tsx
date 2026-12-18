@@ -118,11 +118,11 @@ export function DocsPage() {
             <p>To disconnect:</p>
             <CodeBlock>{'releasehub auth logout'}</CodeBlock>
             <Callout>
-              ReleaseHub only requests read access to your repositories. Write access is only used if you pass <code className="inline">--publish</code> to create a GitHub Release.
+              GitHub login asks for the <code className="inline">repo</code> scope, which grants read and write access, because OAuth has no read-only scope for private repositories. ReleaseHub only writes when you pass <code className="inline">--publish</code>.
             </Callout>
 
             <h2 id="ai-key">AI key</h2>
-            <p>ReleaseHub supports Anthropic (Claude), OpenAI (GPT-4o), and Google Gemini (gemini-1.5-flash). Run the command and select your provider interactively:</p>
+            <p>ReleaseHub supports Anthropic (Claude), OpenAI (GPT-6 Luna), and Google Gemini (gemini-3.8-flash). Run the command and select your provider interactively:</p>
             <CodeBlock>{'releasehub ai add-key'}</CodeBlock>
             <p>You'll be shown a numbered list — pick your provider, then paste your API key. It's validated immediately and saved to <code className="inline">~/.releasehub/config.json</code> with <code className="inline">chmod 600</code> permissions. It is never sent to ReleaseHub servers.</p>
 
@@ -133,13 +133,13 @@ export function DocsPage() {
               <li>Click <strong>Create Key</strong>, give it a name (e.g. <em>releasehub</em>), and copy the key.</li>
               <li>Paste it when prompted by <code className="inline">releasehub ai add-key</code>.</li>
             </ol>
-            <Callout>New Anthropic accounts receive free credits. After that, usage is pay-as-you-go — roughly <strong>$0.003 per release analysis</strong> (20 PRs).</Callout>
+            <Callout>New Anthropic accounts receive free credits. After that, usage is pay-as-you-go — roughly <strong>$0.02 per release analysis</strong> (20 PRs).</Callout>
 
             <h3>Getting an OpenAI key</h3>
             <ol>
               <li>Go to <a className="ln" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com/api-keys</a> and sign up or log in.</li>
               <li>Click <strong>Create new secret key</strong>, give it a name, and copy the key.</li>
-              <li>Make sure your account has a <a className="ln" href="https://platform.openai.com/settings/organization/billing" target="_blank" rel="noopener noreferrer">billing method</a> added — GPT-4o requires a funded account.</li>
+              <li>Make sure your account has a <a className="ln" href="https://platform.openai.com/settings/organization/billing" target="_blank" rel="noopener noreferrer">billing method</a> added — the API requires a funded account.</li>
               <li>Paste it when prompted by <code className="inline">releasehub ai add-key</code>.</li>
             </ol>
 
@@ -230,15 +230,16 @@ _+ 4 more updates_`}</pre>
                 <tr><td>--format</td><td>github-release</td><td>Output format: <code className="inline">github-release</code>, <code className="inline">changelog</code>, <code className="inline">slack</code>.</td></tr>
                 <tr><td>--output</td><td>stdout</td><td>Write output to a file instead of printing.</td></tr>
                 <tr><td>--publish</td><td>false</td><td>Create a GitHub Release via the API after generating.</td></tr>
+                <tr><td>--dry-run</td><td>false</td><td>List the PRs and estimate tokens without calling the AI.</td></tr>
+                <tr><td>--show-cost</td><td>false</td><td>Show estimated token usage and cost before generating.</td></tr>
                 <tr><td>--quiet</td><td>false</td><td>Suppress progress messages. Only the output is printed. Useful in CI.</td></tr>
               </tbody>
             </table>
 
             {/* ── AUTOMATION ── */}
             <h2 id="github-actions">GitHub Actions</h2>
-            <p>Add the following secrets to your repo under <strong>Settings → Secrets → Actions</strong>:</p>
+            <p>GitHub provides <code className="inline">GITHUB_TOKEN</code> automatically. Add your AI key to your repo under <strong>Settings → Secrets → Actions</strong>:</p>
             <ul>
-              <li><code className="inline">RELEASEHUB_GITHUB_TOKEN</code> — run <code className="inline">releasehub auth login</code> locally, then copy the token from <code className="inline">~/.releasehub/config.json</code></li>
               <li><code className="inline">RELEASEHUB_ANTHROPIC_KEY</code> — your Anthropic API key (if using Anthropic)</li>
               <li><code className="inline">RELEASEHUB_OPENAI_KEY</code> — your OpenAI API key (if using OpenAI)</li>
               <li><code className="inline">RELEASEHUB_GEMINI_KEY</code> — your Gemini API key (if using Gemini)</li>
@@ -263,7 +264,7 @@ _+ 4 more updates_`}</pre>
               {'      - name: Get previous tag\n'}
               {'        id: prev_tag\n'}
               {'        run: |\n'}
-              {"          PREV=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | sed -n '2p')\n"}
+              {'          PREV=$(git describe --tags --abbrev=0 --match \'v[0-9]*\' "${GITHUB_REF_NAME}^" 2>/dev/null || true)\n'}
               {'          if [ -z "$PREV" ]; then\n'}
               {'            echo "skip=true" >> $GITHUB_OUTPUT\n'}
               {'          else\n'}
@@ -274,7 +275,7 @@ _+ 4 more updates_`}</pre>
               {'        if: steps.prev_tag.outputs.skip != \'true\'\n'}
               {'        env:\n'}
               {'          RELEASEHUB_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n'}
-              {'          RELEASEHUB_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_KEY }}\n'}
+              {'          RELEASEHUB_ANTHROPIC_KEY: ${{ secrets.RELEASEHUB_ANTHROPIC_KEY }}\n'}
               {'          RELEASEHUB_AI_PROVIDER: anthropic\n'}
               {'        run: |\n'}
               {'          npx @releasehub/cli generate \\\n'}
@@ -284,7 +285,7 @@ _+ 4 more updates_`}</pre>
               {'            --publish \\\n'}
               {'            --quiet\n'}
             </CodeBlock>
-            <h3>Using OpenAI (GPT-4o)</h3>
+            <h3>Using OpenAI (GPT-6 Luna)</h3>
             <CodeBlock>
               {'# .github/workflows/release.yml\n'}
               {'name: Release\n\n'}
@@ -303,7 +304,7 @@ _+ 4 more updates_`}</pre>
               {'      - name: Get previous tag\n'}
               {'        id: prev_tag\n'}
               {'        run: |\n'}
-              {"          PREV=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | sed -n '2p')\n"}
+              {'          PREV=$(git describe --tags --abbrev=0 --match \'v[0-9]*\' "${GITHUB_REF_NAME}^" 2>/dev/null || true)\n'}
               {'          if [ -z "$PREV" ]; then\n'}
               {'            echo "skip=true" >> $GITHUB_OUTPUT\n'}
               {'          else\n'}
@@ -314,7 +315,7 @@ _+ 4 more updates_`}</pre>
               {'        if: steps.prev_tag.outputs.skip != \'true\'\n'}
               {'        env:\n'}
               {'          RELEASEHUB_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n'}
-              {'          RELEASEHUB_OPENAI_KEY: ${{ secrets.OPENAI_KEY }}\n'}
+              {'          RELEASEHUB_OPENAI_KEY: ${{ secrets.RELEASEHUB_OPENAI_KEY }}\n'}
               {'          RELEASEHUB_AI_PROVIDER: openai\n'}
               {'        run: |\n'}
               {'          npx @releasehub/cli generate \\\n'}
@@ -334,6 +335,8 @@ _+ 4 more updates_`}</pre>
               {'jobs:\n'}
               {'  release:\n'}
               {'    runs-on: ubuntu-latest\n'}
+              {'    permissions:\n'}
+              {'      contents: write\n\n'}
               {'    steps:\n'}
               {'      - uses: actions/checkout@v4\n'}
               {'        with:\n'}
@@ -341,11 +344,13 @@ _+ 4 more updates_`}</pre>
               {'      - name: Get previous tag\n'}
               {'        id: prev_tag\n'}
               {'        run: |\n'}
-              {"          PREV=$(git tag --sort=-version:refname | sed -n '2p')\n"}
-              {'          echo "tag=$PREV" >> $GITHUB_OUTPUT\n\n'}
+              {'          PREV=$(git describe --tags --abbrev=0 --match \'v[0-9]*\' "${GITHUB_REF_NAME}^" 2>/dev/null || true)\n'}
+              {'          echo "tag=$PREV" >> $GITHUB_OUTPUT\n'}
+              {'          echo "skip=$([ -z "$PREV" ] && echo true || echo false)" >> $GITHUB_OUTPUT\n\n'}
               {'      - name: Generate release notes\n'}
+              {'        if: steps.prev_tag.outputs.skip != \'true\'\n'}
               {'        env:\n'}
-              {'          RELEASEHUB_GITHUB_TOKEN: ${{ secrets.RELEASEHUB_GITHUB_TOKEN }}\n'}
+              {'          RELEASEHUB_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n'}
               {'          RELEASEHUB_GEMINI_KEY: ${{ secrets.RELEASEHUB_GEMINI_KEY }}\n'}
               {'          RELEASEHUB_AI_PROVIDER: gemini\n'}
               {'        run: |\n'}
@@ -356,6 +361,7 @@ _+ 4 more updates_`}</pre>
               {'            --output release-notes.md \\\n'}
               {'            --quiet\n\n'}
               {'      - name: Create GitHub Release\n'}
+              {'        if: steps.prev_tag.outputs.skip != \'true\'\n'}
               {'        run: |\n'}
               {'          gh release create ${{ github.ref_name }} \\\n'}
               {'            --title "${{ github.ref_name }}" \\\n'}

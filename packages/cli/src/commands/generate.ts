@@ -6,8 +6,8 @@ import { detectRepo, parseRepo } from '../lib/git.js'
 import { fetchPullRequests, publishGitHubRelease } from '../lib/github.js'
 import { analyzePullRequests } from '../lib/ai.js'
 import { getActiveAIKey, getActiveProvider, AI_PROVIDER_LABELS } from '../lib/config.js'
-import { handleError, AuthError } from '../lib/errors.js'
-import { formatOutput } from '../lib/formatters.js'
+import { handleError, AuthError, ConfigError } from '../lib/errors.js'
+import { formatOutput, OUTPUT_FORMATS, type OutputFormat } from '../lib/formatters.js'
 import { estimateCostForPRs, formatCostEstimate } from '../lib/cost.js'
 
 export interface GenerateOptions {
@@ -51,6 +51,11 @@ ${chalk.bold('Examples:')}
     .action(async (options: GenerateOptions) => {
       try {
         const log = (msg: string) => { if (!options.quiet) process.stderr.write(msg + '\n') }
+
+        // Fail before any API call (the AI call costs money)
+        if (!OUTPUT_FORMATS.includes(options.format as OutputFormat)) {
+          throw new ConfigError(`Unknown format: ${options.format}. Use: ${OUTPUT_FORMATS.join(' | ')}`)
+        }
 
         log('')
 

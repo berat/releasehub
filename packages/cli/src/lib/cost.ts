@@ -3,15 +3,15 @@ import type { PullRequest } from './github.js'
 import { prefilterPRs } from './prefilter.js'
 
 // Approximate token counts based on real prompt structure
-const SYSTEM_PROMPT_TOKENS = 350
-const INPUT_TOKENS_PER_PR = 120  // title + labels + body snippet + formatting
-const OUTPUT_TOKENS_PER_PR = 60  // JSON object per PR
+const SYSTEM_PROMPT_TOKENS = 450
+const INPUT_TOKENS_PER_PR = 160  // title + labels + body snippet + formatting
+const OUTPUT_TOKENS_PER_PR = 90  // JSON object per PR
 
-// Pricing per 1M tokens (USD) — as of mid-2025
+// Pricing per 1M tokens (USD) — as of December 2026 (Gemini: rate from January 2027)
 const PRICING: Record<AIProvider, { input: number; output: number; model: string }> = {
-  anthropic: { input: 3.00,   output: 15.00, model: 'claude-sonnet-4-5' },
-  openai:    { input: 2.50,   output: 10.00, model: 'gpt-4o' },
-  gemini:    { input: 0.075,  output: 0.30,  model: 'gemini-1.5-flash' },
+  anthropic: { input: 2.00, output: 10.00, model: 'claude-sonnet-5-5' },
+  openai:    { input: 0.10, output: 0.50,  model: 'gpt-6-luna' },
+  gemini:    { input: 1.50, output: 7.50,  model: 'gemini-3.8-flash' },
 }
 
 export interface CostEstimate {
