@@ -4,6 +4,8 @@ import path from 'path'
 
 export default defineConfig({
   base: '/releasehub/',
+  // The site is served under /releasehub/, so the files must sit at that path too
+  build: { outDir: 'dist/releasehub' },
   plugins: [react()],
   resolve: {
     alias: {
